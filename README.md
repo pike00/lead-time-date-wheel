@@ -59,12 +59,42 @@ The rim is a fixed 365-day calendar, so Feb 29 has no tick. Any lead time that
 `LEAP +1` reminder is engraved by late February. (This was the deliberate choice
 over cluttering the rim with a second leap-year scale.)
 
+## Multi-colour printing (embossed marks)
+
+All marks — day ticks, month names, week scale, index arrow, captions — are
+**embossed**: they stand `emboss` (0.6 mm, 3 layers at 0.2 mm) **proud** of the
+surface so they can print in a second filament. Each part is split into a
+**body** (filament A) and a **marks** layer (filament B) at shared coordinates:
+
+```
+just build      # -> export/{rotor,base}-{body,marks}.stl   (per-colour)
+just build-mono # -> export/rotor.stl, export/base.stl       (single colour)
+```
+
+**Slicer workflow (Bambu Studio / OrcaSlicer / PrusaSlicer):**
+1. Import `rotor-body.stl`, then right-click → **Add part / Load as part** and
+   add `rotor-marks.stl` to the *same object* (they share the origin, so they
+   align automatically).
+2. Assign filament A to the body part, filament B to the marks part.
+3. Repeat for `base-body.stl` + `base-marks.stl`.
+
+Because the marks sit on top of a flat surface, the second filament only prints
+in the top ~3 layers — no purge tower drama, minimal waste. (A height-based
+colour change won't work cleanly here because the knob also rises above the dial
+top; the separate-STL method keeps the knob in filament A.)
+
 ## Parts & hardware
 
-| Part | File | Notes |
+| Part | Files | Notes |
 |------|------|-------|
-| Rotor (calendar) | `export/rotor.stl` | 365-day rim, central turning knob, 52 detent notches |
-| Base (week scale) | `export/base.stl` | 52-week rim scale, `0` index arrow, cantilever pawl |
+| Rotor (calendar) | `rotor-body.stl` + `rotor-marks.stl` | 365-day rim, central turning knob, 52 detent notches |
+| Base (week scale) | `base-body.stl` + `base-marks.stl` | 52-week rim scale, `0` index arrow, cantilever pawl |
+| Single-colour | `rotor.stl`, `base.stl` | body+marks fused (`just build-mono`) — see note |
+
+> The per-colour STLs are all clean 2-manifolds. The fused single-colour
+> `rotor.stl` trips CGAL's manifold check (coplanar overlapping ticks form
+> T-junctions) — harmless, every slicer auto-repairs it on import. For the best
+> result use the per-colour STLs.
 
 - **Diameter:** ~140 mm (base OD). Desk reference size.
 - **Pivot:** an **M4 Chicago screw / binding post** (~5 mm barrel) through the
@@ -81,16 +111,18 @@ OpenSCAD 2021.01 on PATH. Source of truth is [src/leadwheel.scad](src/leadwheel.
 everything in `export/` and `images/` is regenerable.
 
 ```
-just build      # export rotor.stl + base.stl
+just build      # per-colour STLs: {rotor,base}-{body,marks}.stl
+just build-mono # single-colour combined: rotor.stl, base.stl
 just preview    # re-render the PNGs (headless: uses xvfb-run)
 just clean      # remove generated STLs
 ```
 
-Render a single part or override a parameter:
+Render a single part/layer or override a parameter (`part` × `layer`):
 
 ```
-openscad -D 'part="rotor"' -o export/rotor.stl src/leadwheel.scad
-openscad -D 'notch_depth=1.2' -D 'pawl_nub=1.3' -o export/base.stl src/leadwheel.scad
+openscad -D 'part="rotor"' -D 'layer="marks"' -o export/rotor-marks.stl src/leadwheel.scad
+openscad -D 'emboss=0.8' -D 'part="base"' -D 'layer="marks"' -o export/base-marks.stl src/leadwheel.scad
+openscad -D 'notch_depth=1.2' -D 'pawl_nub=1.3' -D 'part="base"' -D 'layer="body"' -o export/base-body.stl src/leadwheel.scad
 ```
 
 ## Print settings (starting point — not yet verified on a print)
@@ -103,12 +135,15 @@ openscad -D 'notch_depth=1.2' -D 'pawl_nub=1.3' -o export/base.stl src/leadwheel
 | Infill | 15–20% |
 | Supports | none (both parts print flat, face up) |
 | Orientation | as modelled — rotor knob up, base pocket up |
+| Marks | embossed 0.6 mm — print in a 2nd filament (see above) |
 
-For legible engraving, print in one colour and **wipe a contrasting paint/marker
-into the recessed ticks**, or do a filament-change at the engraving's top layer.
+The embossed marks print face-up with no overhang, so the colour change is just
+the top 3 layers. Single-colour prints still work via `just build-mono`.
 
-## Status / known tuning items (v1.1, WIP)
+## Status / known tuning items (v1.2, WIP)
 
+- [x] **Embossed marks** — converted deboss → raised, split body/marks for
+  2-filament printing (`v1.2`).
 - [ ] **Detent feel** — `notch_depth`, `notch_w`, `pawl_th`, `pawl_nub`,
   `pawl_sweep` need a real print to dial in click force vs. reliability.
 - [ ] **Text orientation** — month/week labels are tangential and read
@@ -126,4 +161,5 @@ into the recessed ticks**, or do a filament-change at the engraving's top layer.
 ## Versioning
 
 Tagged per the `~/3d-prints` convention: whole-number `v1`/`v2` for printable
-checkpoints, `v1.1`/`v1.2` for WIP. This first modellable revision is `v1.1`.
+checkpoints, `v1.1`/`v1.2` for WIP. Latest revision is `v1.2` (embossed,
+multi-colour).

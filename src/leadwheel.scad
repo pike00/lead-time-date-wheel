@@ -13,7 +13,11 @@
 // ============================================================================
 
 // ---- what to render -------------------------------------------------------
-part = "assembly";          // "assembly" | "rotor" | "base"
+part  = "assembly";         // "assembly" | "rotor" | "base"
+layer = "all";              // "all" | "body" | "marks"  — per-colour STL export
+//   body  = structural part in filament A (disc/knob/base/pawl/detents)
+//   marks = raised calendar / week scale / arrow / text in filament B
+//   all   = both fused (single-colour print, or coloured preview)
 
 // ---- overall size ---------------------------------------------------------
 od            = 140;        // base outer diameter (mm)
@@ -34,8 +38,9 @@ total_days    = 365;        // fixed Gregorian year (leap day handled by a note)
 week_step     = 7;          // days per detent click
 n_weeks       = 52;         // full week detents (52*7 = 364; year-end = 8-day week)
 
-// ---- engraving ------------------------------------------------------------
-engrave       = 0.6;        // recess depth for ticks / text
+// ---- embossed marks (raised for multi-colour printing) --------------------
+emboss        = 0.6;        // height marks stand PROUD of the surface (3 layers)
+mark_bite     = 0.3;        // how far marks sink INTO the body (clean union)
 tick_w        = 0.7;        // tick line width
 
 // ---- detent ---------------------------------------------------------------
@@ -79,21 +84,22 @@ rotor_top = base_floor + rotor_th;   // z of the rotor top face
 // PRIMITIVES
 // ============================================================================
 
-// a recessed radial tick at a given day index.
+// a RAISED radial tick at a given day index, standing emboss proud of z_top.
 // z_top defaults to the rotor's OWN top face (rotor_th); base calls pass base_h.
+// The mark dips eps into the body so a union/separate-STL stays watertight.
 module tick(day, r_in, r_out, w=tick_w, z_top=rotor_th) {
     a = day_angle(day);
     rotate([0,0,a])
-        translate([(r_in+r_out)/2, 0, z_top - engrave/2 + eps])
-            cube([r_out - r_in, w, engrave + eps], center=true);
+        translate([(r_in+r_out)/2, 0, z_top + (emboss-mark_bite)/2])
+            cube([r_out - r_in, w, emboss + mark_bite], center=true);
 }
 
-// recessed text placed tangentially at a day index & radius
+// RAISED text placed tangentially at a day index & radius
 module ring_text(day, r, s, str, z_top=rotor_th, flip=false) {
     a = day_angle(day);
     rotate([0,0, a - 90 + (flip?180:0)])
-        translate([0, flip?-r:r, z_top - engrave/2 + eps])
-            linear_extrude(engrave + eps)
+        translate([0, flip?-r:r, z_top - mark_bite])
+            linear_extrude(emboss + mark_bite)
                 text(str, size=s, halign="center", valign="center",
                      font="Liberation Sans:style=Bold");
 }
@@ -117,6 +123,8 @@ module rotor_marks() {
     }
     // leap-year reminder near late February
     ring_text(month_start(1)+24, cal_r_out - 15, 2.4, "LEAP +1");
+    // index notch at Jan-1, pointing from the knob out to the date band
+    tick(0, hub_dia/2, hub_dia/2 + 4, w=1.0);
 }
 
 // week detent notches around the rotor's vertical edge
@@ -130,7 +138,8 @@ module rotor_notches() {
     }
 }
 
-module rotor() {
+// structural disc + knob in filament A (NO marks)
+module rotor_body() {
     knob_h = rotor_th + knob_proud;
     difference() {
         union() {
@@ -141,14 +150,12 @@ module rotor() {
         translate([0,0,-eps]) cylinder(h=knob_h+2*eps, d=pivot_dia);
         // screw-head counterbore on the knob top
         translate([0,0,knob_h-1.6]) cylinder(h=1.6+eps, d=pivot_dia+4);
-        // engraved calendar
-        rotor_marks();
-        // detent notches
+        // detent notches around the edge
         rotor_notches();
-        // index notch at Jan-1, pointing from the knob out to the date band
-        tick(0, hub_dia/2, hub_dia/2 + 4, w=1.0);
     }
 }
+
+module rotor() { rotor_body(); rotor_marks(); }
 
 // ============================================================================
 // BASE  (fixed dish + week scale + cantilever pawl)
@@ -175,8 +182,8 @@ module base_week_marks() {
 module index_arrow() {
     a = day_angle(0);
     rotate([0,0,a])
-        translate([wk_r_out + 0.5, 0, base_h - engrave/2 + eps])
-            linear_extrude(engrave + eps)
+        translate([wk_r_out + 0.5, 0, base_h - mark_bite])
+            linear_extrude(emboss + mark_bite)
                 polygon([[2.5,0],[-2.5,2.2],[-2.5,-2.2]]);
 }
 
@@ -216,7 +223,8 @@ module pawl_nub_solid() {
             sphere(r=pawl_nub);
 }
 
-module base() {
+// structural dish + pawl in filament A (NO marks)
+module base_body() {
     union() {
         difference() {
             cylinder(h=base_h, r=base_r);                       // body
@@ -224,8 +232,6 @@ module base() {
                 cylinder(h=base_h, r=pocket_r);                 // rotor pocket
             translate([0,0,-eps]) cylinder(h=base_h+1, d=pivot_dia); // pivot bore
             translate([0,0,-eps]) cylinder(h=2.0, d=pivot_dia+5);    // head recess
-            base_week_marks();                                  // week scale
-            index_arrow();                                      // 0/START arrow
             pawl_relief();                                      // free the tongue
         }
         pawl_nub_solid();                                       // detent nub
@@ -234,15 +240,31 @@ module base() {
 // NOTE: no central boss — the rotor seats flat on the pocket floor and pivots
 // on a Chicago screw / M4 binding post through the aligned centre bores.
 
+// raised week scale + arrow + caption in filament B
+module base_marks() {
+    base_week_marks();
+    index_arrow();
+}
+
+module base() { base_body(); base_marks(); }
+
 // ============================================================================
 // ASSEMBLY
 // ============================================================================
 module assembly() {
-    color("DimGray") base();
-    color("Goldenrod")
-        translate([0,0, base_floor]) rotor();
+    color("Teal")  base_body();
+    color("Gold")  base_marks();
+    translate([0,0, base_floor]) {
+        color("LightSeaGreen") rotor_body();
+        color("Gold")          rotor_marks();
+    }
 }
 
-if (part == "rotor")        rotor();
-else if (part == "base")    base();
-else                        assembly();
+// ---- render selector (part × layer) ---------------------------------------
+if      (part == "rotor" && layer == "body")  rotor_body();
+else if (part == "rotor" && layer == "marks") rotor_marks();
+else if (part == "rotor")                     rotor();
+else if (part == "base"  && layer == "body")  base_body();
+else if (part == "base"  && layer == "marks") base_marks();
+else if (part == "base")                      base();
+else                                          assembly();

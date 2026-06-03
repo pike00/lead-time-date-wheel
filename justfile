@@ -10,13 +10,22 @@ img      := "--imgsize=1600,1200 --colorscheme=Tomorrow --projection=perspective
 default:
     @just --list
 
-# Export the two printable parts (STL needs no GL)
+# Export per-colour STLs for multi-material printing (body = filament A,
+# marks = filament B). Load body+marks together in the slicer at shared
+# coordinates and assign two filaments. STL needs no GL.
 build:
+    {{openscad}} -D 'part="rotor"' -D 'layer="body"'  -o export/rotor-body.stl  {{src}}
+    {{openscad}} -D 'part="rotor"' -D 'layer="marks"' -o export/rotor-marks.stl {{src}}
+    {{openscad}} -D 'part="base"'  -D 'layer="body"'  -o export/base-body.stl   {{src}}
+    {{openscad}} -D 'part="base"'  -D 'layer="marks"' -o export/base-marks.stl  {{src}}
+
+# Also export single-colour combined parts (body+marks fused)
+build-mono:
     {{openscad}} -D 'part="rotor"' -o export/rotor.stl {{src}}
     {{openscad}} -D 'part="base"'  -o export/base.stl  {{src}}
 
-# Export every part (alias for build here)
-build-all: build
+# Everything
+build-all: build build-mono
 
 # Re-render the committed preview PNGs
 preview:
