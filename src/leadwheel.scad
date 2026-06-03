@@ -44,7 +44,8 @@ mark_bite     = 0.3;        // how far marks sink INTO the body (clean union)
 tick_w        = 0.7;        // tick line width
 
 // ---- detent style ---------------------------------------------------------
-detent_style = "ball";       // "ball" = weekly spring+steel-ball (Hornberger
+detent_style = "none";       // "none" = smooth, free-spinning (no detent)
+                             // "ball" = weekly spring+steel-ball (Hornberger
                              //          clicky-miter-gauge style, clicks both ways)
                              // "ratchet" = per-day printed leaf-spring teeth
 
@@ -181,10 +182,10 @@ module rotor_ball_seats() {
                 sphere(r=ball_seat_r, $fn=24);
 }
 
-// dispatch the rotor's detent geometry by style
+// dispatch the rotor's detent geometry by style ("none" → smooth edge)
 module rotor_detent() {
-    if (detent_style == "ratchet") rotor_teeth();
-    else                           rotor_ball_seats();
+    if      (detent_style == "ratchet") rotor_teeth();
+    else if (detent_style == "ball")    rotor_ball_seats();
 }
 
 // structural disc + knob in filament A (NO marks)
@@ -237,7 +238,7 @@ module base_week_marks() {
     }
     week_numbers();   // numbers sit on top, in their own clear gap
     // caption on its own inner ring, clear of every tick
-    ring_text(total_days*0.5, wk_cap_r, 2.6, "WEEKS LEAD TIME", z_top=z);
+    ring_text(total_days*0.5, wk_cap_r, 3.2, "WEEKS", z_top=z);
 }
 
 // fixed index arrow pointing inward at week 0 (12 o'clock)
