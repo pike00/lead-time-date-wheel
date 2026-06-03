@@ -20,10 +20,10 @@ layer = "all";              // "all" | "body" | "marks"  — per-colour STL expo
 //   all   = both fused (single-colour print, or coloured preview)
 
 // ---- overall size ---------------------------------------------------------
-od            = 140;        // base outer diameter (mm)
+od            = 150;        // base outer diameter (mm) — wider rim for the week scale
 base_h        = 9;          // base overall height
 base_floor    = 2.5;        // base floor thickness under the rotor
-rim_w         = 9.5;        // width of the base top rim (carries the week scale)
+rim_w         = 14.5;       // base top rim width (grows OUTWARD; rotor unchanged)
 clearance     = 0.4;        // radial gap between rotor edge and base pocket
 
 rotor_th      = 5;          // rotor disc thickness
@@ -74,9 +74,17 @@ rotor_r   = pocket_r - clearance;    // rotor outer radius
 
 // calendar band (on the rotor, just inside its edge)
 cal_r_out = rotor_r - 1.5;
-// week band (on the base rim, just outside the pocket)
-wk_r_in   = pocket_r + 1.2;
-wk_r_out  = base_r  - 1.5;
+
+// week band (base rim), laid out in separated sub-bands so numbers and ticks
+// never collide. From the edge inward:
+//   margin -> minor ticks -> long ticks (these reach in under the numbers) ->
+//   numbers -> caption ring -> pocket wall
+wk_edge_margin = 3.0;                       // clear ring at the very outer edge
+wk_tk_out   = base_r - wk_edge_margin;      // outer end of every tick
+wk_tk_minor = wk_tk_out - 2.0;              // minor (weekly) tick inner end
+wk_tk_long  = wk_tk_out - 7.5;              // 4-week long tick inner end
+wk_num_r    = wk_tk_out - 5.2;             // week-number centre (over the long ticks)
+wk_cap_r    = pocket_r + 1.7;               // caption on its own inner ring
 
 rotor_top = base_floor + rotor_th;   // z of the rotor top face
 
@@ -102,6 +110,18 @@ module ring_text(day, r, s, str, z_top=rotor_th, flip=false) {
             linear_extrude(emboss + mark_bite)
                 text(str, size=s, halign="center", valign="center",
                      font="Liberation Sans:style=Bold");
+}
+
+// an OVERSIZED copy of a ring_text glyph, tall enough to cut clean through ticks
+// — used to carve a clearance halo so dashes pass BEHIND the numbers.
+module ring_text_halo(day, r, s, str, z_top, grow=0.7) {
+    a = day_angle(day);
+    rotate([0,0, a - 90])
+        translate([0, r, z_top - mark_bite - eps])
+            linear_extrude(emboss + mark_bite + 2*eps)
+                offset(r=grow)
+                    text(str, size=s, halign="center", valign="center",
+                         font="Liberation Sans:style=Bold");
 }
 
 // ============================================================================
@@ -160,31 +180,44 @@ module rotor() { rotor_body(); rotor_marks(); }
 // ============================================================================
 // BASE  (fixed dish + week scale + cantilever pawl)
 // ============================================================================
+wk_num_size = 4.0;   // week-number glyph size
+
+// the printed week numbers 4,8,...,52 (in front)
+module week_numbers() {
+    for (w = [4:4:n_weeks]) if (w*week_step < total_days)
+        ring_text(w*week_step, wk_num_r, wk_num_size, str(w), z_top=base_h);
+}
+// expanded copies used to clear the ticks behind each number
+module week_number_halos() {
+    for (w = [4:4:n_weeks]) if (w*week_step < total_days)
+        ring_text_halo(w*week_step, wk_num_r, wk_num_size, str(w),
+                       z_top=base_h, grow=0.7);
+}
+
 module base_week_marks() {
     z = base_h;  // top of the rim
-    // every-week ticks
-    for (w = [0:n_weeks-1])
-        tick(w*week_step, wk_r_in, wk_r_out, z_top=z);
-    // every-4-week long ticks + numbers
-    for (w = [0:4:n_weeks]) {
-        d = w*week_step;
-        if (d < total_days) {
-            tick(d, wk_r_in - 1.5, wk_r_out, w=tick_w*1.7, z_top=z);
-            if (w > 0) ring_text(d, (wk_r_in+wk_r_out)/2, 3.4, str(w), z_top=z);
+    // ticks — with the number footprints carved out so dashes pass BEHIND them
+    difference() {
+        union() {
+            for (w = [0:n_weeks-1])                     // minor weekly ticks (outer)
+                tick(w*week_step, wk_tk_minor, wk_tk_out, z_top=z);
+            for (w = [0:4:n_weeks]) if (w*week_step < total_days)
+                tick(w*week_step, wk_tk_long, wk_tk_out, w=tick_w*1.7, z_top=z);
         }
+        week_number_halos();
     }
-    // "WEEKS" caption and the 0 / START index
-    ring_text(total_days*0.5, (wk_r_in+wk_r_out)/2, 3.0, "WEEKS  LEAD  TIME",
-              z_top=z);
+    week_numbers();   // numbers sit on top, in their own clear gap
+    // caption on its own inner ring, clear of every tick
+    ring_text(total_days*0.5, wk_cap_r, 2.6, "WEEKS LEAD TIME", z_top=z);
 }
 
 // fixed index arrow pointing inward at week 0 (12 o'clock)
 module index_arrow() {
     a = day_angle(0);
     rotate([0,0,a])
-        translate([wk_r_out + 0.5, 0, base_h - mark_bite])
+        translate([wk_tk_out + 1.6, 0, base_h - mark_bite])  // sits in the edge margin
             linear_extrude(emboss + mark_bite)
-                polygon([[2.5,0],[-2.5,2.2],[-2.5,-2.2]]);
+                polygon([[-3.0,0],[1.8,2.0],[1.8,-2.0]]);    // tip points INWARD at scale
 }
 
 // 2D ring sector between radii r1<r2 over [a_start,a_end] degrees

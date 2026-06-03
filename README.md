@@ -96,7 +96,9 @@ top; the separate-STL method keeps the knob in filament A.)
 > T-junctions) — harmless, every slicer auto-repairs it on import. For the best
 > result use the per-colour STLs.
 
-- **Diameter:** ~140 mm (base OD). Desk reference size.
+- **Diameter:** ~150 mm (base OD; rotor ~120 mm). Desk reference size. The base
+  rim is intentionally wide so the week numbers, tick dashes, and outer edge each
+  get their own clear band.
 - **Pivot:** an **M4 Chicago screw / binding post** (~5 mm barrel) through the
   aligned 5.2 mm centre bores is the axle — the rotor turns on the barrel and
   seats flat on the pocket floor. An M4 machine screw + washer + nylon-lock nut
