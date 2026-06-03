@@ -4,7 +4,8 @@ A physical, clicking **date calculator** for projecting construction lead times.
 A single graduated **rotor** carrying a 365-day Gregorian calendar clicks inside
 a fixed **base** carrying a 52-week lead-time scale. Set your start date under
 the base's `0` index arrow, then read the calendar date sitting under any
-`+N weeks` mark — one detent click advances exactly one week.
+`+N weeks` mark. The detent **clicks once per day** (365 teeth), so one week is
+seven clicks.
 
 Inspired by the OTIS "Date Calculator Double Wheel" (item OTIS-172), reworked as
 a **single rotor + fixed base** with a printed **detent/click mechanism** the
@@ -25,8 +26,9 @@ OTIS lacks.
 2. The lead-time marks run the other way too — count *back* N weeks to find the
    **latest date you can place the order** and still make it.
 
-Each click = **1 week = 7 calendar days**, so "8 weeks" is 8 clicks = 56 days,
-and the date math is exact (see the invariant below).
+Each click = **1 calendar day**; a week is 7 clicks. So "8 weeks" is 56 clicks =
+56 days, landing exactly on the `8` week mark, and the date math is exact (see
+the invariant below).
 
 ## The geometry that makes the math correct
 
@@ -37,20 +39,21 @@ from a single function in [src/leadwheel.scad](src/leadwheel.scad):
 function day_angle(d) = 90 - d * 360 / 365;   // 0 = Jan 1 at top, clockwise
 ```
 
-Because the week marks live at `day_angle(7w)` and the calendar ticks at
-`day_angle(d)`, week mark `w` is *guaranteed* to sit at the same angle as
-calendar day `7w`. The detent teeth are at the same 7-day pitch, so one click
-moves the rotor by exactly 7 day-ticks = 7 calendar days. "N weeks lead time"
-is therefore N clicks = 7N days, exactly.
+Because the week marks live at `day_angle(7w)`, the calendar ticks at
+`day_angle(d)`, and the **detent teeth at `day_angle(d)` too**, week mark `w` is
+*guaranteed* to sit at the same angle as calendar day `7w`, and every tooth is
+exactly one day apart. Seven clicks therefore advance exactly one week and land
+on the next week mark; "N weeks lead time" is 7N clicks = 7N days, exactly.
 
-### The year-end "long week" (by design, not a bug)
+### The year-end "long week" (a reading detail, not a click detail)
 
-52 weeks × 7 days = **364**, but the year is **365**. To keep every click equal
-to exactly 7 days, 51 of the 52 detent gaps span 7 days and **one** spans 8 days
-— the closure week straddling the Dec 31 / Jan 1 boundary. The alternative (52
-perfectly uniform 6.923° detents) would make each click 7.02 days and break the
-arithmetic, so correctness wins over uniform click-feel. You only feel the
-slightly longer click once per revolution, at year-end.
+52 weeks × 7 days = **364**, but the year is **365**, so the week scale has one
+8-day closure interval straddling Dec 31 / Jan 1 (51 weeks of 7 days + 1 of 8).
+This only affects the **week-scale spacing you read** — the per-day detent itself
+is **365 perfectly uniform teeth**, every click exactly one day, no odd click at
+year-end.
+
+![detent close-up: leaf-spring pawl tip nesting in the 365 day-teeth](images/detent-closeup.png)
 
 ### Leap years
 
@@ -87,8 +90,8 @@ top; the separate-STL method keeps the knob in filament A.)
 
 | Part | Files | Notes |
 |------|------|-------|
-| Rotor (calendar) | `rotor-body.stl` + `rotor-marks.stl` | 365-day rim, central turning knob, 52 detent notches |
-| Base (week scale) | `base-body.stl` + `base-marks.stl` | 52-week rim scale, `0` index arrow, cantilever pawl |
+| Rotor (calendar) | `rotor-body.stl` + `rotor-marks.stl` | 365-day rim, central turning knob, 365 day-detent teeth on the edge |
+| Base (week scale) | `base-body.stl` + `base-marks.stl` | 52-week rim scale, `0` index arrow, leaf-spring pawl |
 | Single-colour | `rotor.stl`, `base.stl` | body+marks fused (`just build-mono`) — see note |
 
 > The per-colour STLs are all clean 2-manifolds. The fused single-colour
@@ -103,9 +106,12 @@ top; the separate-STL method keeps the knob in filament A.)
   aligned 5.2 mm centre bores is the axle — the rotor turns on the barrel and
   seats flat on the pocket floor. An M4 machine screw + washer + nylon-lock nut
   also works (recess the head in the knob-top counterbore, nut underneath).
-- **Click:** a printed cantilever leaf-spring pawl on the base drops a nub into
-  the rotor's 52 edge notches. **This is the part most likely to need tuning** —
-  see below.
+- **Click (per day):** a printed leaf-spring pawl on the base presses a
+  tooth-sized tip into the rotor's **365 symmetric edge teeth** (one per day),
+  clicking in *either* turn direction. No hardware. At ~1 mm tooth pitch this is
+  near the 0.4 mm-nozzle limit — a light click that **will need print tuning**
+  (see the knobs below). Coarser/lighter? raise `tooth_depth`/`pawl_engage`,
+  lower `pawl_th`.
 
 ## Build / render
 
@@ -124,7 +130,7 @@ Render a single part/layer or override a parameter (`part` × `layer`):
 ```
 openscad -D 'part="rotor"' -D 'layer="marks"' -o export/rotor-marks.stl src/leadwheel.scad
 openscad -D 'emboss=0.8' -D 'part="base"' -D 'layer="marks"' -o export/base-marks.stl src/leadwheel.scad
-openscad -D 'notch_depth=1.2' -D 'pawl_nub=1.3' -D 'part="base"' -D 'layer="body"' -o export/base-body.stl src/leadwheel.scad
+openscad -D 'tooth_depth=0.6' -D 'pawl_th=1.3' -D 'part="rotor"' -D 'layer="body"' -o export/rotor-body.stl src/leadwheel.scad
 ```
 
 ## Print settings (starting point — not yet verified on a print)
@@ -142,12 +148,17 @@ openscad -D 'notch_depth=1.2' -D 'pawl_nub=1.3' -D 'part="base"' -D 'layer="body
 The embossed marks print face-up with no overhang, so the colour change is just
 the top 3 layers. Single-colour prints still work via `just build-mono`.
 
-## Status / known tuning items (v1.2, WIP)
+## Status / known tuning items (v1.4, WIP)
 
-- [x] **Embossed marks** — converted deboss → raised, split body/marks for
-  2-filament printing (`v1.2`).
-- [ ] **Detent feel** — `notch_depth`, `notch_w`, `pawl_th`, `pawl_nub`,
-  `pawl_sweep` need a real print to dial in click force vs. reliability.
+- [x] **Embossed marks** — raised, split body/marks for 2-filament printing (`v1.2`).
+- [x] **Outer week scale** — wider rim, edge margin, numbers/dashes separated,
+  dashes carved behind numbers (`v1.3`).
+- [x] **Per-day detent** — 365 symmetric edge teeth + leaf-spring pawl, clicks
+  both directions (`v1.4`).
+- [ ] **Detent feel** — fine pitch (~1 mm). Knobs: `tooth_cut_r`, `tooth_depth`,
+  `pawl_th`, `pawl_tip_r`, `pawl_engage`, `pawl_sweep`. A real print is needed to
+  dial in click force vs. reliability; the tip/teeth may print soft at 0.4 mm
+  nozzle (try a 0.2–0.25 mm nozzle or accept a gentle click).
 - [ ] **Text orientation** — month/week labels are tangential and read
   upside-down on the bottom half (normal for a rotating dial you spin to read;
   could switch to a flip-on-bottom-half scheme if preferred).
@@ -163,5 +174,4 @@ the top 3 layers. Single-colour prints still work via `just build-mono`.
 ## Versioning
 
 Tagged per the `~/3d-prints` convention: whole-number `v1`/`v2` for printable
-checkpoints, `v1.1`/`v1.2` for WIP. Latest revision is `v1.2` (embossed,
-multi-colour).
+checkpoints, `v1.1`/`v1.2` for WIP. Latest revision is `v1.4` (per-day detent).

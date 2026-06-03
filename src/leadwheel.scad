@@ -43,12 +43,16 @@ emboss        = 0.6;        // height marks stand PROUD of the surface (3 layers
 mark_bite     = 0.3;        // how far marks sink INTO the body (clean union)
 tick_w        = 0.7;        // tick line width
 
-// ---- detent ---------------------------------------------------------------
-notch_depth   = 0.9;        // how deep each week notch cuts into the rotor edge
-notch_w       = 2.2;        // angular footprint of a notch at the rim (mm arc-ish)
-pawl_len      = 16;         // cantilever spring length
-pawl_th       = 2.0;        // cantilever spring thickness (radial)
-pawl_nub      = 1.1;        // nub projection into the notch
+// ---- detent: per-DAY ratchet (365 symmetric teeth, clicks both directions) -
+// At ~1 mm tooth pitch this is near the 0.4 mm-nozzle limit: expect a light,
+// buzzy click, not a heavy clunk. These five values are the print-tuning knobs.
+detent_teeth   = total_days; // 365 — one detent per day
+tooth_cut_r    = 0.62;       // scallop cutter radius (>half-pitch → rounded teeth)
+tooth_depth    = 0.45;       // radial depth of each tooth valley
+pawl_th        = 1.5;        // leaf-spring thickness (thinner = lighter click)
+pawl_tip_r     = 0.50;       // pawl tip radius — nests ONE tooth valley
+pawl_engage    = 0.30;       // how deep the tip rides into a valley
+detent_tip_day = 44;         // day the pawl tip aligns to (clean assembly preview)
 
 // ---- quality --------------------------------------------------------------
 $fn = 96;
@@ -147,15 +151,14 @@ module rotor_marks() {
     tick(0, hub_dia/2, hub_dia/2 + 4, w=1.0);
 }
 
-// week detent notches around the rotor's vertical edge
-module rotor_notches() {
-    for (w = [0:n_weeks-1]) {
-        a = day_angle(w*week_step);
-        rotate([0,0,a])
-            translate([rotor_r + notch_depth*0.2, 0, rotor_th/2])
-                rotate([0,0,45])
-                    cube([notch_depth*2, notch_w, rotor_th+1], center=true);
-    }
+// per-day detent teeth: 365 symmetric scallops cut into the rotor edge.
+// Symmetric (cylinder-cut) so the pawl clicks turning EITHER direction —
+// a one-way ratchet would lock you out of setting the wheel backwards.
+module rotor_teeth() {
+    for (d = [0:detent_teeth-1])
+        rotate([0,0, day_angle(d)])
+            translate([rotor_r + tooth_cut_r - tooth_depth, 0, rotor_th/2])
+                cylinder(h=rotor_th+1, r=tooth_cut_r, center=true, $fn=12);
 }
 
 // structural disc + knob in filament A (NO marks)
@@ -170,8 +173,8 @@ module rotor_body() {
         translate([0,0,-eps]) cylinder(h=knob_h+2*eps, d=pivot_dia);
         // screw-head counterbore on the knob top
         translate([0,0,knob_h-1.6]) cylinder(h=1.6+eps, d=pivot_dia+4);
-        // detent notches around the edge
-        rotor_notches();
+        // per-day detent teeth around the edge
+        rotor_teeth();
     }
 }
 
@@ -230,10 +233,10 @@ module ring_sector(r1, r2, a_start, a_end, steps=28) {
 }
 
 // --- cantilever pawl geometry (shared by the beam-leaving cuts and the nub) --
-pawl_a0    = day_angle(0) + 8;          // anchored (fixed) end, just CCW of index
-pawl_sweep = 34;                        // degrees the tongue spans
+pawl_a0    = day_angle(0) + 6;          // anchored (fixed) end, just CCW of index
+pawl_sweep = 52;                        // longer tongue → softer leaf for fine teeth
 pawl_a1    = pawl_a0 - pawl_sweep;       // free tip end
-beam_r_in  = pocket_r + 0.3;            // inboard face of the tongue
+beam_r_in  = pocket_r + 0.1;            // tongue inner face, near the pocket wall
 beam_r_out = beam_r_in + pawl_th;        // outboard face
 rim_z0     = base_floor;                 // tongue lives in the rim above the floor
 
@@ -249,11 +252,12 @@ module pawl_relief() {
     }
 }
 
-// inward nub on the tongue tip that drops into the rotor's week notches
+// vertical tip on the tongue that nests a single tooth valley (line contact up
+// the full tooth height). Aligned to a day so the assembly preview seats cleanly.
 module pawl_nub_solid() {
-    rotate([0,0, pawl_a1 + 4])
-        translate([beam_r_in, 0, rim_z0 + (base_h-rim_z0)/2])
-            sphere(r=pawl_nub);
+    rotate([0,0, day_angle(detent_tip_day)])
+        translate([rotor_r + pawl_tip_r - pawl_engage, 0, rim_z0])
+            cylinder(h=base_h - rim_z0, r=pawl_tip_r);
 }
 
 // structural dish + pawl in filament A (NO marks)
