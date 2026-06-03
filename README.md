@@ -4,8 +4,15 @@ A physical, clicking **date calculator** for projecting construction lead times.
 A single graduated **rotor** carrying a 365-day Gregorian calendar clicks inside
 a fixed **base** carrying a 52-week lead-time scale. Set your start date under
 the base's `0` index arrow, then read the calendar date sitting under any
-`+N weeks` mark. The detent **clicks once per day** (365 teeth), so one week is
-seven clicks.
+`+N weeks` mark.
+
+**Two switchable detents** (`detent_style` in [src/leadwheel.scad](src/leadwheel.scad)):
+- `"ball"` *(default)* — a spring-loaded **steel ball** dropping into 52 seats on
+  the rotor edge: one crisp **click per week**, self-centering, both directions.
+  This is the [Marius Hornberger "clicky miter gauge"](https://www.youtube.com/watch?v=YOsN6KvRlOs)
+  detent applied to a wheel.
+- `"ratchet"` — 365 fine printed teeth + a leaf-spring pawl: a **click per day**,
+  no hardware, but a lighter feel and fussier to print.
 
 Inspired by the OTIS "Date Calculator Double Wheel" (item OTIS-172), reworked as
 a **single rotor + fixed base** with a printed **detent/click mechanism** the
@@ -26,9 +33,9 @@ OTIS lacks.
 2. The lead-time marks run the other way too — count *back* N weeks to find the
    **latest date you can place the order** and still make it.
 
-Each click = **1 calendar day**; a week is 7 clicks. So "8 weeks" is 56 clicks =
-56 days, landing exactly on the `8` week mark, and the date math is exact (see
-the invariant below).
+With the default ball detent each click = **1 week**, landing on the next week
+mark; "8 weeks" is 8 clicks. (With the ratchet, each click is 1 day / 7 per
+week.) Either way the date math is exact — see the invariant below.
 
 ## The geometry that makes the math correct
 
@@ -39,21 +46,20 @@ from a single function in [src/leadwheel.scad](src/leadwheel.scad):
 function day_angle(d) = 90 - d * 360 / 365;   // 0 = Jan 1 at top, clockwise
 ```
 
-Because the week marks live at `day_angle(7w)`, the calendar ticks at
-`day_angle(d)`, and the **detent teeth at `day_angle(d)` too**, week mark `w` is
-*guaranteed* to sit at the same angle as calendar day `7w`, and every tooth is
-exactly one day apart. Seven clicks therefore advance exactly one week and land
-on the next week mark; "N weeks lead time" is 7N clicks = 7N days, exactly.
+Every angular feature comes from this one function: the week marks at
+`day_angle(7w)`, the calendar ticks at `day_angle(d)`, the **ball seats at
+`day_angle(7w)`** (ball mode) and the **ratchet teeth at `day_angle(d)`** (ratchet
+mode). So week mark `w` is *guaranteed* to sit at the same angle as calendar day
+`7w`, a ball-click lands exactly on a week mark, and "N weeks lead time" is N
+ball-clicks = 7N days, exactly.
 
 ### The year-end "long week" (a reading detail, not a click detail)
 
 52 weeks × 7 days = **364**, but the year is **365**, so the week scale has one
 8-day closure interval straddling Dec 31 / Jan 1 (51 weeks of 7 days + 1 of 8).
-This only affects the **week-scale spacing you read** — the per-day detent itself
-is **365 perfectly uniform teeth**, every click exactly one day, no odd click at
-year-end.
-
-![detent close-up: leaf-spring pawl tip nesting in the 365 day-teeth](images/detent-closeup.png)
+This only affects the **week-scale spacing you read**. The ball seats follow the
+same week positions, and the ratchet teeth are 365 perfectly uniform 1-day steps
+— either way there's no odd extra click hidden anywhere.
 
 ### Leap years
 
@@ -90,9 +96,13 @@ top; the separate-STL method keeps the knob in filament A.)
 
 | Part | Files | Notes |
 |------|------|-------|
-| Rotor (calendar) | `rotor-body.stl` + `rotor-marks.stl` | 365-day rim, central turning knob, 365 day-detent teeth on the edge |
-| Base (week scale) | `base-body.stl` + `base-marks.stl` | 52-week rim scale, `0` index arrow, leaf-spring pawl |
+| Rotor (calendar) | `rotor-body.stl` + `rotor-marks.stl` | 365-day rim, turning knob, 52 ball seats (or 365 teeth in ratchet mode) on the edge |
+| Base (week scale) | `base-body.stl` + `base-marks.stl` | 52-week rim scale, `0` arrow, radial ball bore (or leaf-spring pawl) |
 | Single-colour | `rotor.stl`, `base.stl` | body+marks fused (`just build-mono`) — see note |
+
+*Detent hardware (ball mode):* one **6 mm steel ball/BB** + a small **compression
+spring** + a way to preload it (tap the outer bore M6/M8 for a **set screw**, or
+press in a printed plug). Insert spring then ball from the outer rim edge.
 
 > The per-colour STLs are all clean 2-manifolds. The fused single-colour
 > `rotor.stl` trips CGAL's manifold check (coplanar overlapping ticks form
@@ -106,12 +116,17 @@ top; the separate-STL method keeps the knob in filament A.)
   aligned 5.2 mm centre bores is the axle — the rotor turns on the barrel and
   seats flat on the pocket floor. An M4 machine screw + washer + nylon-lock nut
   also works (recess the head in the knob-top counterbore, nut underneath).
-- **Click (per day):** a printed leaf-spring pawl on the base presses a
-  tooth-sized tip into the rotor's **365 symmetric edge teeth** (one per day),
-  clicking in *either* turn direction. No hardware. At ~1 mm tooth pitch this is
-  near the 0.4 mm-nozzle limit — a light click that **will need print tuning**
-  (see the knobs below). Coarser/lighter? raise `tooth_depth`/`pawl_engage`,
-  lower `pawl_th`.
+- **Click — ball (default, per week):** a radial bore in the base rim holds the
+  spring + steel ball, pushing inward into the rotor's 52 edge seats. Self-
+  centering, clicks both directions, click force tuned with the set screw.
+  Knobs: `ball_dia`, `ball_seat_r`, `ball_engage`, `bore_dia`, `det_angle`.
+
+  ![ball detent cross-section: steel ball seated in the rotor edge, held by the base bore](images/detent-section.png)
+
+- **Click — ratchet (per day):** `-D detent_style=ratchet`. A printed leaf-spring
+  pawl presses into 365 fine edge teeth (one per day), no hardware, lighter feel.
+  At ~1 mm pitch it's near the 0.4 mm-nozzle limit and **needs tuning**. Knobs:
+  `tooth_depth`, `pawl_th`, `pawl_tip_r`, `pawl_engage`, `pawl_sweep`.
 
 ## Build / render
 
@@ -148,17 +163,17 @@ openscad -D 'tooth_depth=0.6' -D 'pawl_th=1.3' -D 'part="rotor"' -D 'layer="body
 The embossed marks print face-up with no overhang, so the colour change is just
 the top 3 layers. Single-colour prints still work via `just build-mono`.
 
-## Status / known tuning items (v1.4, WIP)
+## Status / known tuning items (v1.5, WIP)
 
 - [x] **Embossed marks** — raised, split body/marks for 2-filament printing (`v1.2`).
 - [x] **Outer week scale** — wider rim, edge margin, numbers/dashes separated,
   dashes carved behind numbers (`v1.3`).
-- [x] **Per-day detent** — 365 symmetric edge teeth + leaf-spring pawl, clicks
-  both directions (`v1.4`).
-- [ ] **Detent feel** — fine pitch (~1 mm). Knobs: `tooth_cut_r`, `tooth_depth`,
-  `pawl_th`, `pawl_tip_r`, `pawl_engage`, `pawl_sweep`. A real print is needed to
-  dial in click force vs. reliability; the tip/teeth may print soft at 0.4 mm
-  nozzle (try a 0.2–0.25 mm nozzle or accept a gentle click).
+- [x] **Per-day ratchet detent** — 365 symmetric teeth + leaf-spring pawl (`v1.4`).
+- [x] **Weekly ball detent** — Hornberger clicky-miter-gauge style: radial
+  spring + steel ball into 52 rotor-edge seats; now the default (`v1.5`).
+- [ ] **Detent feel** — both styles need a real print. Ball: pick a spring rate +
+  set-screw preload; check `ball_engage`/`ball_seat_r` give a clean click without
+  binding. Ratchet: fine ~1 mm pitch may print soft at a 0.4 mm nozzle.
 - [ ] **Text orientation** — month/week labels are tangential and read
   upside-down on the bottom half (normal for a rotating dial you spin to read;
   could switch to a flip-on-bottom-half scheme if preferred).
@@ -174,4 +189,5 @@ the top 3 layers. Single-colour prints still work via `just build-mono`.
 ## Versioning
 
 Tagged per the `~/3d-prints` convention: whole-number `v1`/`v2` for printable
-checkpoints, `v1.1`/`v1.2` for WIP. Latest revision is `v1.4` (per-day detent).
+checkpoints, `v1.1`/`v1.2` for WIP. Latest revision is `v1.5` (weekly ball
+detent, switchable with the per-day ratchet).

@@ -43,9 +43,20 @@ emboss        = 0.6;        // height marks stand PROUD of the surface (3 layers
 mark_bite     = 0.3;        // how far marks sink INTO the body (clean union)
 tick_w        = 0.7;        // tick line width
 
-// ---- detent: per-DAY ratchet (365 symmetric teeth, clicks both directions) -
-// At ~1 mm tooth pitch this is near the 0.4 mm-nozzle limit: expect a light,
-// buzzy click, not a heavy clunk. These five values are the print-tuning knobs.
+// ---- detent style ---------------------------------------------------------
+detent_style = "ball";       // "ball" = weekly spring+steel-ball (Hornberger
+                             //          clicky-miter-gauge style, clicks both ways)
+                             // "ratchet" = per-day printed leaf-spring teeth
+
+// -- "ball": weekly spring-loaded steel ball into seats on the rotor edge -----
+ball_dia    = 6.0;           // steel ball / BB you drop in (6 mm common)
+ball_seat_r = ball_dia/2 + 0.3;  // hemispherical seat radius cut in the rotor edge
+ball_engage = 1.0;           // how far the ball sits into a seat at rest
+det_angle   = 180;           // bore position (deg; 9 o'clock — clear of index/caption)
+bore_dia    = ball_dia + 0.5;    // spring + ball bore diameter through the rim
+bore_inset  = 0.5;           // ball-tip clearance past the seat bottom
+
+// -- "ratchet": per-DAY printed teeth (near the 0.4 mm-nozzle limit) ----------
 detent_teeth   = total_days; // 365 — one detent per day
 tooth_cut_r    = 0.62;       // scallop cutter radius (>half-pitch → rounded teeth)
 tooth_depth    = 0.45;       // radial depth of each tooth valley
@@ -161,6 +172,21 @@ module rotor_teeth() {
                 cylinder(h=rotor_th+1, r=tooth_cut_r, center=true, $fn=12);
 }
 
+// "ball" detent: 52 hemispherical seats in the rotor edge (one per week). The
+// spring-loaded ball in the base drops into each → a crisp click both directions.
+module rotor_ball_seats() {
+    for (w = [0:n_weeks-1])
+        rotate([0,0, day_angle(w*week_step)])
+            translate([rotor_r, 0, rotor_th/2])
+                sphere(r=ball_seat_r, $fn=24);
+}
+
+// dispatch the rotor's detent geometry by style
+module rotor_detent() {
+    if (detent_style == "ratchet") rotor_teeth();
+    else                           rotor_ball_seats();
+}
+
 // structural disc + knob in filament A (NO marks)
 module rotor_body() {
     knob_h = rotor_th + knob_proud;
@@ -173,8 +199,8 @@ module rotor_body() {
         translate([0,0,-eps]) cylinder(h=knob_h+2*eps, d=pivot_dia);
         // screw-head counterbore on the knob top
         translate([0,0,knob_h-1.6]) cylinder(h=1.6+eps, d=pivot_dia+4);
-        // per-day detent teeth around the edge
-        rotor_teeth();
+        // detent geometry on the edge (per-day teeth OR weekly ball seats)
+        rotor_detent();
     }
 }
 
@@ -260,7 +286,27 @@ module pawl_nub_solid() {
             cylinder(h=base_h - rim_z0, r=pawl_tip_r);
 }
 
-// structural dish + pawl in filament A (NO marks)
+// "ball" detent: a radial bore through the rim holding spring + steel ball,
+// pushing inward into the rotor's edge seats. Tap the outer end M-size for a
+// set screw (tunes click force) or plug it; insert spring then ball from outside.
+detent_z = base_floor + rotor_th/2;          // ball axis at rotor mid-height
+module ball_detent_bore() {
+    r_in  = rotor_r - ball_engage - bore_inset;  // ball tip reaches into the seat
+    r_out = base_r + 1;                          // open at the outer edge
+    rotate([0,0, det_angle])
+        translate([r_in, 0, detent_z])
+            rotate([0,90,0])
+                cylinder(h=r_out - r_in, r=bore_dia/2);
+}
+// the inserted steel ball, shown only in the assembly preview (not printed)
+module steel_ball() {
+    rotate([0,0, det_angle])
+        translate([rotor_r + ball_dia/2 - ball_engage, 0, detent_z])
+            sphere(r=ball_dia/2, $fn=32);
+}
+
+// structural dish in filament A (NO marks). Detent hardware depends on style:
+//   "ratchet" → printed leaf-spring pawl   |   "ball" → radial spring+ball bore
 module base_body() {
     union() {
         difference() {
@@ -269,9 +315,10 @@ module base_body() {
                 cylinder(h=base_h, r=pocket_r);                 // rotor pocket
             translate([0,0,-eps]) cylinder(h=base_h+1, d=pivot_dia); // pivot bore
             translate([0,0,-eps]) cylinder(h=2.0, d=pivot_dia+5);    // head recess
-            pawl_relief();                                      // free the tongue
+            if (detent_style == "ratchet") pawl_relief();       // free the tongue
+            if (detent_style == "ball")    ball_detent_bore();  // spring+ball bore
         }
-        pawl_nub_solid();                                       // detent nub
+        if (detent_style == "ratchet") pawl_nub_solid();        // printed detent nub
     }
 }
 // NOTE: no central boss — the rotor seats flat on the pocket floor and pivots
@@ -295,13 +342,23 @@ module assembly() {
         color("LightSeaGreen") rotor_body();
         color("Gold")          rotor_marks();
     }
+    if (detent_style == "ball") color("Silver") steel_ball();   // inserted hardware
 }
 
 // ---- render selector (part × layer) ---------------------------------------
-if      (part == "rotor" && layer == "body")  rotor_body();
-else if (part == "rotor" && layer == "marks") rotor_marks();
-else if (part == "rotor")                     rotor();
-else if (part == "base"  && layer == "body")  base_body();
-else if (part == "base"  && layer == "marks") base_marks();
-else if (part == "base")                      base();
-else                                          assembly();
+section = false;   // true → cut the y<0 half away to expose internal hardware
+
+module output() {
+    if      (part == "rotor" && layer == "body")  rotor_body();
+    else if (part == "rotor" && layer == "marks") rotor_marks();
+    else if (part == "rotor")                     rotor();
+    else if (part == "base"  && layer == "body")  base_body();
+    else if (part == "base"  && layer == "marks") base_marks();
+    else if (part == "base")                      base();
+    else                                          assembly();
+}
+
+if (section)
+    intersection() { output(); translate([-200,-400,-200]) cube([400,400,400]); }
+else
+    output();
