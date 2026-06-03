@@ -27,11 +27,16 @@ build-mono:
 # Everything
 build-all: build build-mono
 
-# Re-render the committed preview PNGs
+# Re-render the committed preview PNGs.
+# Coloured assembly views use OpenCSG preview (NO --render) so the two-filament
+# colour() shows; single-part detail shots use --render for crisp embossed relief.
+cview := "--imgsize=1600,1200 --projection=perspective --viewall"
+rview := "--imgsize=1500,1500 --colorscheme=Tomorrow --projection=perspective --viewall"
 preview:
-    {{render}} -o images/assembly-hero.png {{img}} --camera=0,-150,210,0,0,0 {{src}} --render
-    {{render}} -o images/rotor-top.png     {{img}} --camera=0,0,260,0,0,0 -D 'part="rotor"' {{src}} --render
-    {{render}} -o images/base-top.png      {{img}} --camera=0,0,260,0,0,0 -D 'part="base"'  {{src}} --render
+    {{render}} -o images/assembly-hero.png {{cview}} --camera=0,-160,150,0,0,0 {{src}}
+    {{render}} -o images/assembly-top.png  {{cview}} --camera=0,0,260,0,0,0     {{src}}
+    {{render}} -o images/rotor-top.png  {{rview}} --camera=40,-70,120,40,0,0 -D 'part="rotor"' {{src}} --render
+    {{render}} -o images/base-top.png   {{rview}} --camera=40,-70,120,40,0,0 -D 'part="base"'  {{src}} --render
 
 # Remove generated meshes (PNGs are committed)
 clean:
