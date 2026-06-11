@@ -19,7 +19,9 @@ Inspired by the OTIS "Date Calculator Double Wheel" (item OTIS-172), reworked as
 a **single rotor + fixed base** with a printed **detent/click mechanism** the
 OTIS lacks.
 
-![assembly](images/assembly-hero.png)
+![first print: white body, espresso-brown embossed marks, held in hand](images/first-print.jpg)
+
+![assembly render](images/assembly-hero.png)
 
 ## How you use it
 
@@ -182,8 +184,10 @@ the top 3 layers. Single-colour prints still work via `just build-mono`.
   radii across the rotor/base seam; a printed cursor line could bridge them.
 - [ ] **Knob grip** — currently a smooth 18 mm knob standing ~1.5 mm proud;
   knurling/flutes would help spinning it.
-- [ ] Verify a physical print: detent, fit/clearance, and assembly with the
-  chosen pivot screw.
+- [x] **First print** — free-spinning version printed and assembled (white body,
+  espresso marks); see [images/first-print.jpg](images/first-print.jpg).
+- [ ] Verify on the print: detent feel (not yet printed), fit/clearance, and the
+  date math against a known "start date + N weeks" case.
 
 ## Versioning
 
