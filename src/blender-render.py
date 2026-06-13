@@ -35,7 +35,7 @@ def plastic(name, r, g, b, roughness=0.38):
 
 m_base   = plastic("base",   0.90, 0.88, 0.86)          # warm off-white PLA
 m_marks  = plastic("marks",  0.28, 0.14, 0.06)          # chocolate brown
-m_ground = plastic("ground", 0.96, 0.96, 0.94, 0.92)   # studio surface
+m_ground = plastic("ground", 0.22, 0.22, 0.23, 0.92)   # medium gray studio surface   # studio surface
 
 # ── import STLs + assign materials ──────────────────────────────────────────
 parts = [
@@ -61,19 +61,14 @@ ground = bpy.context.object
 ground.name = "Ground"
 ground.data.materials.append(m_ground)
 
-# ── world: Nishita physically-based sky for ambient wrap ────────────────────
-# Low strength so it fills shadows without washing out the key light.
+# ── world: dark studio background ────────────────────────────────────────────
 scene.world.use_nodes = True
 nt = scene.world.node_tree
 nt.nodes.clear()
-sky = nt.nodes.new("ShaderNodeTexSky")
-sky.sky_type       = "NISHITA"
-sky.sun_elevation  = math.radians(42)
-sky.sun_rotation   = math.radians(200)   # sun slightly left-rear of camera
 bg  = nt.nodes.new("ShaderNodeBackground")
-bg.inputs["Strength"].default_value = 0.25
+bg.inputs["Color"].default_value    = (0.18, 0.18, 0.19, 1.0)  # medium gray
+bg.inputs["Strength"].default_value = 1.0
 out = nt.nodes.new("ShaderNodeOutputWorld")
-nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
 nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
 
 # ── area lights ───────────────────────────────────────────────────────────────
@@ -86,9 +81,9 @@ def area_light(loc, energy, size, target=(0, 0, 8)):
     lt.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
     return lt
 
-area_light(( 100, -200, 220), energy=40000, size=200)   # key
-area_light((-220,   60, 130), energy=12000, size=280)   # fill
-area_light((   0,  220, 100), energy=15000, size=140)   # rim
+area_light(( 100, -200, 220), energy=65000, size=200)   # key
+area_light((-220,   60, 130), energy=28000, size=280)   # fill
+area_light((   0,  220, 100), energy=25000, size=140)   # rim
 
 # ── camera helper ─────────────────────────────────────────────────────────────
 def set_camera(location, target=(0, 0, 5), lens=70, dof_fstop=None):
