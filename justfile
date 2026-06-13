@@ -28,18 +28,11 @@ build-mono:
 # Everything
 build-all: build build-mono
 
-# Re-render the committed preview PNGs.
-# Coloured assembly views use OpenCSG preview (NO --render) so the two-filament
-# colour() shows; single-part detail shots use --render for crisp embossed relief.
-cview := "--imgsize=1600,1200 --projection=perspective --viewall"
-rview := "--imgsize=1500,1500 --colorscheme=Tomorrow --projection=perspective --viewall"
-preview:
-    {{render}} -o images/assembly-hero.png {{cview}} --camera=0,-160,150,0,0,0 {{src}}
-    {{render}} -o images/assembly-top.png  {{cview}} --camera=0,0,260,0,0,0     {{src}}
-    {{render}} -o images/rotor-top.png  {{rview}} --camera=40,-70,120,40,0,0 -D 'part="rotor"' {{src}} --render
-    {{render}} -o images/base-top.png   {{rview}} --camera=40,-70,120,40,0,0 -D 'part="base"'  {{src}} --render
+# Re-render all preview images via Blender Cycles (16 labeled inspection views).
+# See src/blender-render.py for the full view list.
+preview: render-blender
 
-# Blender Cycles render: blender-hero.png + blender-top.png (transparent bg)
+# Blender Cycles render: 16 labeled images in images/blender-*.png
 render-blender:
     {{blender}} --background --python src/blender-render.py
 
