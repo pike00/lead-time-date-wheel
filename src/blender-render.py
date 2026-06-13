@@ -9,7 +9,7 @@ from mathutils import Vector
 
 BASE_DIR   = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 EXPORT_DIR = os.path.join(BASE_DIR, "export")
-HDRI_PATH  = "/home/will/opt/blender-assets/studio_small_09_2k.exr"
+HDRI_PATH  = os.path.expanduser("~/opt/blender-assets/studio_small_09_2k.exr")
 
 # ── clean scene ──────────────────────────────────────────────────────────────
 for obj in list(bpy.data.objects):
