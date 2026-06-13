@@ -20,15 +20,13 @@ scene = bpy.context.scene
 scene.render.engine = "CYCLES"
 scene.cycles.samples = 256
 scene.cycles.use_denoising = True
-scene.cycles.caustics_refractive = True   # PLA has slight translucency caustics
-scene.cycles.caustics_reflective = True
 scene.render.resolution_x = 1920
 scene.render.resolution_y = 1080
 scene.render.image_settings.file_format = "PNG"
 scene.render.film_transparent = False
 
 # ── materials: PLA plastic with layer-line bump ───────────────────────────────
-def plastic_pla(name, r, g, b, roughness=0.42, sss=0.008):
+def plastic_pla(name, r, g, b, roughness=0.42):
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nodes = mat.node_tree.nodes
@@ -38,42 +36,22 @@ def plastic_pla(name, r, g, b, roughness=0.42, sss=0.008):
     bsdf.inputs["Base Color"].default_value = (r, g, b, 1.0)
     bsdf.inputs["Roughness"].default_value  = roughness
 
-    # PLA is slightly translucent — SSS adds waxy depth missing from pure-diffuse
-    bsdf.inputs["Subsurface Weight"].default_value = sss
-    bsdf.inputs["Subsurface Radius"].default_value = (r * 0.6, g * 0.6, b * 0.6)
-    bsdf.inputs["Subsurface Scale"].default_value  = 2.5   # ~2.5mm penetration for 3mm PLA walls
-
-    # Noise texture → Roughness variation (fingerprints / micro-scratches)
-    rgh_noise = nodes.new("ShaderNodeTexNoise")
-    rgh_noise.inputs["Scale"].default_value     = 12.0   # larger scale = surface smudges
-    rgh_noise.inputs["Detail"].default_value    = 6.0
-    rgh_noise.inputs["Roughness"].default_value = 0.7
-    rgh_map = nodes.new("ShaderNodeMapRange")
-    rgh_map.inputs["From Min"].default_value = 0.0
-    rgh_map.inputs["From Max"].default_value = 1.0
-    rgh_map.inputs["To Min"].default_value   = roughness - 0.08
-    rgh_map.inputs["To Max"].default_value   = roughness + 0.08
-    links.new(rgh_noise.outputs["Fac"], rgh_map.inputs["Value"])
-    links.new(rgh_map.outputs["Result"], bsdf.inputs["Roughness"])
-
-    # Noise texture → bump to fake PLA layer lines
-    bump_noise = nodes.new("ShaderNodeTexNoise")
-    bump_noise.inputs["Scale"].default_value      = 90.0   # layer-line frequency
-    bump_noise.inputs["Detail"].default_value     = 2.0
-    bump_noise.inputs["Roughness"].default_value  = 0.6
-    bump_noise.inputs["Distortion"].default_value = 0.2
-
+    # Noise → bump to fake PLA layer lines
+    noise = nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value      = 90.0
+    noise.inputs["Detail"].default_value     = 2.0
+    noise.inputs["Roughness"].default_value  = 0.6
+    noise.inputs["Distortion"].default_value = 0.2
     bump = nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value  = 0.12
-    bump.inputs["Distance"].default_value  = 0.4
-
-    links.new(bump_noise.outputs["Fac"], bump.inputs["Height"])
+    bump.inputs["Strength"].default_value = 0.12
+    bump.inputs["Distance"].default_value = 0.4
+    links.new(noise.outputs["Fac"], bump.inputs["Height"])
     links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     return mat
 
 m_base   = plastic_pla("base",   0.90, 0.88, 0.86)          # warm off-white PLA
-m_marks  = plastic_pla("marks",  0.28, 0.14, 0.06, 0.55)    # chocolate brown, more matte
+m_marks  = plastic_pla("marks",  0.28, 0.14, 0.06, roughness=0.55)   # chocolate brown, more matte
 m_ground = bpy.data.materials.new("Ground")
 m_ground.use_nodes = True
 m_ground.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.22, 0.22, 0.23, 1.0)
@@ -94,14 +72,12 @@ for fname, mat in parts:
     obj.data.materials.append(mat)
     for poly in obj.data.polygons:
         poly.use_smooth = True
-    obj.cycles.is_caustics_caster = True
 
 # ── ground plane ─────────────────────────────────────────────────────────────
 bpy.ops.mesh.primitive_plane_add(size=1500, location=(0, 0, -0.5))
 ground = bpy.context.object
 ground.name = "Ground"
 ground.data.materials.append(m_ground)
-ground.cycles.is_caustics_receiver = True
 
 # ── world: HDRI environment for real reflections + ambient ───────────────────
 scene.world.use_nodes = True
