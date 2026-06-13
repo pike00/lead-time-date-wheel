@@ -87,14 +87,16 @@ def set_camera(location, target=(0, 0, 5), lens=90):
     cam_obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 
 # ── hero shot — elevated 3/4 view showing the face ───────────────────────────
-# Camera ~40° elevation, slight right offset; 90mm lens reduces distortion.
-set_camera((80, -320, 270), target=(0, 0, 5), lens=90)
+# Pull back enough that the 16:9 frame comfortably holds the 150mm wheel.
+# 70mm lens at ~620 units distance → ~220-unit visible height, plenty of margin.
+set_camera((100, -480, 400), target=(0, 0, 5), lens=70)
 scene.render.filepath = os.path.join(BASE_DIR, "images", "blender-hero.png")
 bpy.ops.render.render(write_still=True)
 print("Rendered:", scene.render.filepath)
 
 # ── top-down — face-on view ───────────────────────────────────────────────────
-set_camera((0, 0, 380), target=(0, 0, 0), lens=90)
+# 50mm lens at 600 units → ~237-unit visible height, full wheel fits with margin.
+set_camera((0, 0, 600), target=(0, 0, 0), lens=50)
 scene.render.filepath = os.path.join(BASE_DIR, "images", "blender-top.png")
 bpy.ops.render.render(write_still=True)
 print("Rendered:", scene.render.filepath)
