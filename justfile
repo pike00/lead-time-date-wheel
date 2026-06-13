@@ -4,6 +4,7 @@
 openscad := env_var_or_default("OPENSCAD", "openscad")
 # Headless host (no X display): xvfb-run gives OpenSCAD a GL context for PNGs.
 render   := env_var_or_default("RENDER", "xvfb-run -a " + openscad)
+blender  := env_var_or_default("BLENDER", "/home/will/opt/blender-4.4.3-linux-x64/blender")
 src      := "src/leadwheel.scad"
 img      := "--imgsize=1600,1200 --colorscheme=Tomorrow --projection=perspective --viewall"
 
@@ -37,6 +38,10 @@ preview:
     {{render}} -o images/assembly-top.png  {{cview}} --camera=0,0,260,0,0,0     {{src}}
     {{render}} -o images/rotor-top.png  {{rview}} --camera=40,-70,120,40,0,0 -D 'part="rotor"' {{src}} --render
     {{render}} -o images/base-top.png   {{rview}} --camera=40,-70,120,40,0,0 -D 'part="base"'  {{src}} --render
+
+# Blender Cycles render: blender-hero.png + blender-top.png (transparent bg)
+render-blender:
+    {{blender}} --background --python src/blender-render.py
 
 # Remove generated meshes (PNGs are committed)
 clean:
