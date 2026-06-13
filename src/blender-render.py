@@ -129,6 +129,8 @@ def set_camera(location, target=(0, 0, 5), lens=70, dof_fstop=None):
         cam_obj.data.dof.use_dof = True
         cam_obj.data.dof.focus_distance = (cam_obj.location - Vector(target)).length
         cam_obj.data.dof.aperture_fstop = dof_fstop
+    else:
+        cam_obj.data.dof.use_dof = False
 
 # ── compositor: chromatic aberration + vignette ───────────────────────────────
 scene.use_nodes = True
