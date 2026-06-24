@@ -1,3 +1,16 @@
+---
+title: "Construction Lead-Time Date Wheel"
+description: "A physical, clicking date calculator for projecting construction lead times."
+date: 2026-06-02
+version: v2.5
+tags: [tool]
+material: PETG / PLA
+print: { layer_height: 0.2mm, infill: 20%, supports: false }
+license: CC-BY-NC-4.0
+showcase: false
+source: private
+---
+
 # Construction Lead-Time Date Wheel
 
 A physical, clicking **date calculator** for projecting construction lead times.
