@@ -34,7 +34,7 @@ OTIS lacks.
 
 ![first print: white body, espresso-brown embossed marks, held in hand](images/first-print.jpg)
 
-![assembly render](images/assembly-hero.png)
+![assembly render](images/render-assembly-hero.png)
 
 ## How you use it
 

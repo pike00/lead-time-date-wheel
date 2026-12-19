@@ -3,8 +3,6 @@
 
 openscad := env_var_or_default("OPENSCAD", "openscad")
 # Headless host (no X display): xvfb-run gives OpenSCAD a GL context for PNGs.
-render   := env_var_or_default("RENDER", "xvfb-run -a " + openscad)
-blender  := env_var_or_default("BLENDER", "/home/will/opt/blender-4.4.3-linux-x64/blender")
 src      := "src/leadwheel.scad"
 img      := "--imgsize=1600,1200 --colorscheme=Tomorrow --projection=perspective --viewall"
 
@@ -28,14 +26,11 @@ build-mono:
 # Everything
 build-all: build build-mono
 
-# Re-render all preview images via Blender Cycles (16 labeled inspection views).
-# See src/blender-render.py for the full view list.
-preview: render-blender
-
-# Blender Cycles render: 16 labeled images in images/blender-*.png
-render-blender:
-    {{blender}} --background --python src/blender-render.py
+# SolidCraft studio render: 16 inspection views into images/render-*.png
+render *ARGS:
+    ../bin/render-solidcraft.py . {{ARGS}}
 
 # Remove generated meshes (PNGs are committed)
 clean:
     rm -f export/*.stl
+

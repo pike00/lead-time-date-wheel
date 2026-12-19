@@ -1,0 +1,146 @@
+{
+  "parts": [
+    {
+      "stl": "export/base-body.stl",
+      "color": "#f4f1ef"
+    },
+    {
+      "stl": "export/base-marks.stl",
+      "color": "#906945"
+    },
+    {
+      "stl": "export/rotor-body.stl",
+      "color": "#f4f1ef"
+    },
+    {
+      "stl": "export/rotor-marks.stl",
+      "color": "#906945"
+    }
+  ],
+  "views": {
+    "assembly-hero": {},
+    "assembly-top": {
+      "yaw_deg": 0,
+      "pitch_deg": 89.9
+    },
+    "assembly-front": {
+      "yaw_deg": 0,
+      "pitch_deg": 0
+    },
+    "assembly-side": {
+      "yaw_deg": -90,
+      "pitch_deg": 0
+    },
+    "assembly-iso-low": {
+      "yaw_deg": -64,
+      "pitch_deg": 20
+    },
+    "assembly-rim-detail": {
+      "camera": {
+        "target": [
+          0,
+          -58,
+          5
+        ],
+        "yaw_deg": 0,
+        "pitch_deg": 14,
+        "distance": 75,
+        "fov_deg": 24
+      },
+      "margin": 1.0
+    },
+    "rotor-hero": {
+      "show": [
+        "rotor-body",
+        "rotor-marks"
+      ]
+    },
+    "rotor-top": {
+      "show": [
+        "rotor-body",
+        "rotor-marks"
+      ],
+      "yaw_deg": 0,
+      "pitch_deg": 89.9
+    },
+    "rotor-side": {
+      "show": [
+        "rotor-body",
+        "rotor-marks"
+      ],
+      "yaw_deg": -90,
+      "pitch_deg": 0
+    },
+    "rotor-bottom": {
+      "show": [
+        "rotor-body",
+        "rotor-marks"
+      ],
+      "flip_x": true,
+      "pitch_deg": 35
+    },
+    "rotor-marks-detail": {
+      "show": [
+        "rotor-body",
+        "rotor-marks"
+      ],
+      "camera": {
+        "target": [
+          0,
+          -48,
+          4
+        ],
+        "yaw_deg": 0,
+        "pitch_deg": 20,
+        "distance": 60,
+        "fov_deg": 22
+      },
+      "margin": 1.0
+    },
+    "base-hero": {
+      "show": [
+        "base-body",
+        "base-marks"
+      ]
+    },
+    "base-top": {
+      "show": [
+        "base-body",
+        "base-marks"
+      ],
+      "yaw_deg": 0,
+      "pitch_deg": 89.9
+    },
+    "base-side": {
+      "show": [
+        "base-body",
+        "base-marks"
+      ],
+      "yaw_deg": -90,
+      "pitch_deg": 0
+    },
+    "base-bottom": {
+      "show": [
+        "base-body",
+        "base-marks"
+      ],
+      "flip_x": true,
+      "pitch_deg": 35
+    },
+    "assembly-exploded": {
+      "translate": {
+        "rotor-body": [
+          0,
+          0,
+          45
+        ],
+        "rotor-marks": [
+          0,
+          0,
+          45
+        ]
+      },
+      "ground_margin": 10.0
+    }
+  }
+}
